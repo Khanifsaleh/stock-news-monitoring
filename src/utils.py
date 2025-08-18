@@ -10,6 +10,7 @@ from urllib.parse import quote
 import pandas as pd
 from config import sheet_id
 import gspread
+import streamlit as st
 
 this_dir = os.path.dirname(__file__)
 # =================================== COMMON ===================================
@@ -20,9 +21,9 @@ def now_jakarta():
 
 # =================================== GOOGLE SHEETS ===================================
 scope = ["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"]
-creds = service_account.Credentials.from_service_account_file(
-    os.path.join(this_dir, "idyllic-catfish-469111-g0-7cfad945c336.json"),
-    scopes=scope
+creds = service_account.Credentials.from_service_account_info(
+    st.secrets["google_service_account"],
+    scopes=["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"],
 )
 
 def query_gsheet(sheet_name, query):
