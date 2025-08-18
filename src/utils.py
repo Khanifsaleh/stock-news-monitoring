@@ -27,8 +27,11 @@ creds = service_account.Credentials.from_service_account_info(
 )
 
 def query_gsheet(sheet_name, query):
-    query = quote(query)
-    url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&sheet={sheet_name}&tq={query}"
+    if query is None:
+        url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&sheet={sheet_name}"
+    else:
+        query = quote(query) 
+        url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&sheet={sheet_name}&tq={query}"
     authed_session = AuthorizedSession(creds)
     resp = authed_session.get(url)
     return pd.read_csv(StringIO(resp.text))
