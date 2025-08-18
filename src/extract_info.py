@@ -211,6 +211,26 @@ class StockNewsExtractor:
             self.write_error_log("stock_analysis : " + str(e), row['rowid'])
 
     def run(self):
+        def execute_per_row(row, api_key):
+            tickers = self.find_codes(f"{row['title']} {row['content']}")
+            if not tickers:
+                return None
+
+            chain = self.get_chain(api_key)
+            result = self.parse_result(
+                chain.run({
+                    "title": row["title"],
+                    "content": row["content"],
+                    "tickers": ", ".join(tickers)
+                })
+            )
+
+            if "__error__" in result:
+                self.write_error_log(result["__error__"], row["rowid"])
+            else:
+                self.write_news_analysis(result, row["rowid"])
+                self.write_stock_analysis(result, row)
+
         last_rowid = self.get_last_rowid() 
         df = self.load_data(last_rowid)
         if df.empty:
@@ -223,27 +243,18 @@ class StockNewsExtractor:
         index = 0
         api_key = api_keys[index % len(api_keys)]
         for i, row in tqdm(df.iterrows(), total=len(df)):
-            tickers = self.find_codes(f"{row['title']} {row['content']}")
-            if not tickers:
-                continue
-
             api_key = api_keys[index % len(api_keys)]
-            chain = self.get_chain(api_key)
-            result = self.parse_result(
-                chain.run({
-                    "title": row["title"],
-                    "content": row["content"],
-                    "tickers": ", ".join(tickers)
-                })
-            )
-            index += 1
-
-            if "__error__" in result:
-                self.write_error_log(result["__error__"], row["rowid"])
-                continue
-            self.write_news_analysis(result, row["rowid"])
-            self.write_stock_analysis(result, row)
-            time.sleep(random.uniform(2, 5))
+            try:
+                execute_per_row(row, api_key)
+                index += 1
+            except Exception as e:
+                print(f"Error processing row {i}: {e}")
+                time.sleep(30)
+                index += 1
+                api_key = api_keys[index % len(api_keys)]
+                print(f"Re-execute row {i}")
+                execute_per_row(row, api_key)
+            time.sleep(2.1)
 
 if __name__ == "__main__":
     extractor = StockNewsExtractor()

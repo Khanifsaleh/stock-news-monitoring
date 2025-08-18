@@ -12,10 +12,8 @@ total_count, per_source_df = get_news_counts()
 st.metric("Total News", total_count)
 st.dataframe(per_source_df)
 
+print(st.secrets["scraper_interval"])
 while True:
     with st.spinner("Scraping in progress"):
         RunScrapers("all")
-    with st.spinner("Extracting information"):
-        extractor = StockNewsExtractor()
-        extractor.run()
     time.sleep(60*30)
