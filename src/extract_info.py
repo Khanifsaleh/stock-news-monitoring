@@ -40,7 +40,7 @@ Requirements:
 4. For each company, provide:
    - ticker_name: the ticker symbol (e.g., "TLKM")
    - stock_sentiment: positive, negative, or neutral
-   - stock_sentiment_keywords: a short Indonesian phrase summarizing the sentiment
+   - stock_sentiment_keywords: a indonesian concise sentence (predicate + object) summarizing the main event related to the issuer, for example laba bersih naik 20%, rugi perusahaan turun 15%, umumkan dividen tunai sebesar 100 milyar, etc.
    - potential_market_reaction: "rise", "fall", or "uncertain"
    - main_keywords: a stock-relevant common phrase (max 3 words), such as "sales naik", "laba naik", "rugi turun", "dividen", "right issue", "akuisisi", "utang", "harga anjlok", "kinerja membaik", "saham suspend", "ganti pengurus" etc. Must be category-like, not full sentences.
 
