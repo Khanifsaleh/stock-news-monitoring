@@ -20,12 +20,14 @@ from config import sheet_id
 try:
     google_service_account = st.secrets["google_service_account"]
 except:
-    google_service_account = json.load(open("google_service_account.json"))
+    google_service_account = open("google_service_account.json")
 
 try:
     google_ai_api_keys = st.secrets["google_ai_api_keys"]
 except:
-    google_ai_api_keys = json.load(open("google_ai_api_keys.json"))
+    google_ai_api_keys = open("google_ai_api_keys.json")
+print('google_service_account', google_service_account)
+print('google_ai_api_keys', google_ai_api_keys)
 google_ai_api_keys = list(google_ai_api_keys.values())
 
 JAKARTA_TZ = pytz.timezone("Asia/Jakarta")
