@@ -21,6 +21,8 @@ class CNBCScraper(BaseScraper):
             "link": e.link,
             "published": pd.to_datetime(e.published).strftime('%Y-%m-%d %H:%M:%S')
         } for e in feed.entries])
+        if df.empty:
+            return pd.DataFrame(columns=["published", "link", "title", "content"])
         df["published"] = pd.to_datetime(df["published"])
         return df
 
