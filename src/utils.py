@@ -21,14 +21,16 @@ from config import sheet_id
 try:
     google_service_account = st.secrets["google_service_account"]
 except:
-    google_service_account = open("google_service_account.json")
+    with open("google_service_account.json") as f:
+        google_service_account = f.read()
     print('google_service_account', google_service_account)
     google_service_account = ast.literal_eval(google_service_account)
 
 try:
     google_ai_api_keys = st.secrets["google_ai_api_keys"]
 except:
-    google_ai_api_keys = open("google_ai_api_keys.json")
+    with open("google_ai_api_keys.json") as f:
+        google_ai_api_keys = f.read()
     print('google_ai_api_keys', google_ai_api_keys)
     google_ai_api_keys = ast.literal_eval(google_ai_api_keys)
 
