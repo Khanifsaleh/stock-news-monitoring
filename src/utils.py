@@ -30,6 +30,9 @@ except:
     google_ai_api_keys = open("google_ai_api_keys.json")
     google_ai_api_keys = ast.literal_eval(google_ai_api_keys)
 
+print('google_ai_api_keys', google_ai_api_keys)
+print('google_service_account', google_service_account)
+
 google_ai_api_keys = list(google_ai_api_keys.values())
 
 JAKARTA_TZ = pytz.timezone("Asia/Jakarta")
