@@ -30,6 +30,10 @@ jobs:
         run: |
           echo "$GOOGLE_AI_API_KEYS" > google_ai_api_keys.json
           echo "$GOOGLE_SERVICE_ACCOUNT" > google_service_account.json
+
+          echo "::add-mask::$(cat google_ai_api_keys.json)"
+          echo "::add-mask::$(cat google_service_account.json)"
+
           cat google_ai_api_keys.json
           cat google_service_account.json
 
