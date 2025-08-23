@@ -3,6 +3,7 @@ import os
 import re
 import pytz
 import json
+import ast
 from datetime import datetime
 from io import StringIO
 from google.auth.transport.requests import AuthorizedSession
@@ -21,13 +22,14 @@ try:
     google_service_account = st.secrets["google_service_account"]
 except:
     google_service_account = open("google_service_account.json")
+    google_service_account = ast.literal_eval(google_service_account)
 
 try:
     google_ai_api_keys = st.secrets["google_ai_api_keys"]
 except:
     google_ai_api_keys = open("google_ai_api_keys.json")
-print('google_service_account', google_service_account)
-print('google_ai_api_keys', google_ai_api_keys)
+    google_ai_api_keys = ast.literal_eval(google_ai_api_keys)
+
 google_ai_api_keys = list(google_ai_api_keys.values())
 
 JAKARTA_TZ = pytz.timezone("Asia/Jakarta")
