@@ -12,9 +12,9 @@ warnings.filterwarnings("ignore")
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.prompts import ChatPromptTemplate
 from langchain.chains import LLMChain
-from utils import query_gsheet, append_to_gsheet, now_jakarta
+from utils import query_gsheet, append_to_gsheet, now_jakarta, google_ai_api_keys
 
-api_keys = list(st.secrets["google_ai_keys"].values())
+api_keys = google_ai_api_keys
 prompt_template = ChatPromptTemplate.from_template("""
 You are a professional stock market analyst. 
 Analyze the news article and extract insights that traders could use to make buy/sell decisions.  
@@ -211,10 +211,14 @@ class StockNewsExtractor:
             self.write_error_log("stock_analysis : " + str(e), row['rowid'])
 
     def run(self):
+        news_analysis_records = []
+        stock_analysis_records = []
+        error_logs_records = []
+
         def execute_per_row(row, api_key):
             tickers = self.find_codes(f"{row['title']} {row['content']}")
             if not tickers:
-                return None
+                return
 
             chain = self.get_chain(api_key)
             result = self.parse_result(
@@ -226,20 +230,57 @@ class StockNewsExtractor:
             )
 
             if "__error__" in result:
-                self.write_error_log(result["__error__"], row["rowid"])
+                error_logs_records.append({
+                    "message": result["__error__"],
+                    "rowid": row["rowid"],
+                    "dw_load_ts": now_jakarta(),
+                    "is_fixed": False
+                })
             else:
-                self.write_news_analysis(result, row["rowid"])
-                self.write_stock_analysis(result, row)
+                # collect news_analysis
+                news_analysis_records.append({
+                    "rowid": row["rowid"],
+                    "summary": result["summary"],
+                    "overall_market_sentiment": result["overall_market_sentiment"],
+                    "dw_load_ts": now_jakarta()
+                })
 
-        last_rowid = self.get_last_rowid() 
+                # collect stock_analysis
+                for stock in result.get("analysis", []):
+                    stock_data = self.extract_stock_data(stock, row['rowid'])
+                    if not stock_data:
+                        continue
+                    if stock_data["ticker_name"] not in self.listed_tickers:
+                        continue
+
+                    merged = self.df_ticker[
+                        self.df_ticker["code"] == stock_data["ticker_name"]
+                    ][['sector', 'is_sharia']].drop_duplicates()
+
+                    stock_analysis_records.append({
+                        "ticker_name": stock_data["ticker_name"],
+                        "stock_sentiment": stock_data["stock_sentiment"],
+                        "stock_sentiment_keywords": stock_data["stock_sentiment_keywords"],
+                        "potential_market_reaction": stock_data["potential_market_reaction"],
+                        "main_keywords": stock_data["main_keywords"],
+                        "rowid": row['rowid'],
+                        "published": row['published'],
+                        "title": row['title'],
+                        "link": row['link'],
+                        "sector": merged["sector"].iloc[0] if not merged.empty else None,
+                        "is_sharia": merged["is_sharia"].iloc[0] if not merged.empty else None,
+                    })
+
+        last_rowid = self.get_last_rowid()
         df = self.load_data(last_rowid)
         if df.empty:
             print("No new data to process.")
             return
+
         df['title'] = df['title'].fillna('')
         df['content'] = df['content'].fillna('')
         df = df.reset_index(drop=True)
-        tickers = self.df_ticker['code'].tolist()
+
         index = 0
         api_key = api_keys[index % len(api_keys)]
         for i, row in tqdm(df.iterrows(), total=len(df)):
@@ -255,6 +296,60 @@ class StockNewsExtractor:
                 print(f"Re-execute row {i}")
                 execute_per_row(row, api_key)
             time.sleep(2.1)
+
+        # 🔹 Write in batch after loop
+        if news_analysis_records:
+            append_to_gsheet("news_analysis", pd.DataFrame(news_analysis_records))
+        if stock_analysis_records:
+            append_to_gsheet("stock_analysis", pd.DataFrame(stock_analysis_records))
+        if error_logs_records:
+            append_to_gsheet("error_logs", pd.DataFrame(error_logs_records))
+
+
+    # def run(self):
+    #     def execute_per_row(row, api_key):
+    #         tickers = self.find_codes(f"{row['title']} {row['content']}")
+    #         if not tickers:
+    #             return None
+
+    #         chain = self.get_chain(api_key)
+    #         result = self.parse_result(
+    #             chain.run({
+    #                 "title": row["title"],
+    #                 "content": row["content"],
+    #                 "tickers": ", ".join(tickers)
+    #             })
+    #         )
+
+    #         if "__error__" in result:
+    #             self.write_error_log(result["__error__"], row["rowid"])
+    #         else:
+    #             self.write_news_analysis(result, row["rowid"])
+    #             self.write_stock_analysis(result, row)
+
+    #     last_rowid = self.get_last_rowid() 
+    #     df = self.load_data(last_rowid)
+    #     if df.empty:
+    #         print("No new data to process.")
+    #         return
+    #     df['title'] = df['title'].fillna('')
+    #     df['content'] = df['content'].fillna('')
+    #     df = df.reset_index(drop=True)
+    #     index = 0
+    #     api_key = api_keys[index % len(api_keys)]
+    #     for i, row in tqdm(df.iterrows(), total=len(df)):
+    #         api_key = api_keys[index % len(api_keys)]
+    #         try:
+    #             execute_per_row(row, api_key)
+    #             index += 1
+    #         except Exception as e:
+    #             print(f"Error processing row {i}: {e}")
+    #             time.sleep(30)
+    #             index += 1
+    #             api_key = api_keys[index % len(api_keys)]
+    #             print(f"Re-execute row {i}")
+    #             execute_per_row(row, api_key)
+    #         time.sleep(2.1)
 
 if __name__ == "__main__":
     extractor = StockNewsExtractor()

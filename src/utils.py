@@ -2,18 +2,32 @@ import sys
 import os
 import re
 import pytz
+import json
 from datetime import datetime
 from io import StringIO
 from google.auth.transport.requests import AuthorizedSession
 from google.oauth2 import service_account
 from urllib.parse import quote
 import pandas as pd
-from config import sheet_id
 import gspread
 import streamlit as st
 
 this_dir = os.path.dirname(__file__)
+sys.path.append(this_dir)
+from config import sheet_id
+
 # =================================== COMMON ===================================
+try:
+    google_service_account = st.secrets["google_service_account"]
+except:
+    google_service_account = json.load(open("google_service_account.json"))
+
+try:
+    google_ai_api_keys = st.secrets["google_ai_api_keys"]
+except:
+    google_ai_api_keys = json.load(open("google_ai_api_keys.json"))
+google_ai_api_keys = list(google_ai_api_keys.values())
+
 JAKARTA_TZ = pytz.timezone("Asia/Jakarta")
 def now_jakarta():
     """Return current datetime in Asia/Jakarta as ISO string."""
@@ -22,7 +36,7 @@ def now_jakarta():
 # =================================== GOOGLE SHEETS ===================================
 scope = ["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"]
 creds = service_account.Credentials.from_service_account_info(
-    st.secrets["google_service_account"],
+    google_service_account,
     scopes=["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"],
 )
 
