@@ -28,13 +28,8 @@ jobs:
           GOOGLE_AI_API_KEYS: ${{ secrets.GOOGLE_AI_API_KEYS }}
           GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
         run: |
-          echo "$GOOGLE_AI_API_KEYS"
-          echo "$GOOGLE_SERVICE_ACCOUNT"
           echo "$GOOGLE_AI_API_KEYS" > google_ai_api_keys.json
           echo "$GOOGLE_SERVICE_ACCOUNT" > google_service_account.json
-
-          cat google_ai_api_keys.json
-          cat google_service_account.json
 
       - name: Run stock news monitoring script
         run: |
