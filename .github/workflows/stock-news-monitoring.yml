@@ -18,10 +18,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+    #   - name: Install dependencies
+    #     run: |
+    #       python -m pip install --upgrade pip
+    #       pip install -r requirements.txt
 
       - name: Load secrets and dump to JSON
         env:
@@ -29,7 +29,9 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
         run: |
           echo "$GOOGLE_AI_API_KEYS" > google_ai_api_keys.json
-          echo "$GOOGLE_SERVICE_ACCOUNT" >> google_service_account.json
+          echo "$GOOGLE_SERVICE_ACCOUNT" > google_service_account.json
+          cat google_ai_api_keys.json
+          cat google_service_account.json
 
       - name: Run stock news monitoring script
         run: |
