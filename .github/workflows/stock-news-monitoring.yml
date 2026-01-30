@@ -2,7 +2,7 @@ name: Stock News Monitoring
 
 on:
   schedule:
-    - cron: "0 * * * *"   # runs every 1 hour (at minute 0)
+    - cron: "0 6,14,22 * * *"  
   workflow_dispatch:       # allow manual trigger
 
 jobs:
